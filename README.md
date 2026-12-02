@@ -1,3 +1,12 @@
+> [!NOTE]
+> **Compatibility Notice**  
+> The examples and code in this branch are compatible **only** with the following firmware versions:  
+> `V2.0.0` (firmware ID `9a457a1`)
+>
+> At start-up the examples read the firmware ID (object 0x5004) and stop on any other version.  
+> Use the EDS file in `eds/` of this branch.
+
+
 # Xeryon CANopen Example
 
 This repository provides examples for working with CiA 402-compliant devices from Xeryon over CANopen. The repository includes installation instructions, communication setup, and Python programming examples for motion control.
@@ -93,8 +102,8 @@ CAN_INTERFACE = "slcan"
 # Channel (str): CAN channel (e.g., "COM3", "/dev/ttyACM0", "can0").
 CAN_CHANNEL = "COM3"
 
-# Default bitrate is 125Kbps
-CAN_BITRATE = CANBitrate.BITRATE_125k
+# Default bitrate is 125 kbps
+CAN_BITRATE = CANBitrate.BITRATE_125K
 
 # Filename of the EDS file
 EDS_PATH = "../eds/xeryon_xla_5_eds.eds"

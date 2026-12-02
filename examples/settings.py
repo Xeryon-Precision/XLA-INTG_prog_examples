@@ -15,7 +15,7 @@ from common.parameters import EncoderRes, CANBitrate
 # -----------------------------------------------------------------------------
 # Configuration
 #
-# TODO: Select the correct resoltion
+# TODO: Select the correct resolution
 #  ENC_RES = EncoderRes.ENC_RES_1MU
 #
 # TODO: Please set the following CAN configuration values
@@ -53,6 +53,14 @@ CAN_BITRATE = CANBitrate.BITRATE_125K
 
 # Filename of the EDS file
 EDS_PATH = "../eds/xeryon_xla_5_eds.eds"
+
+# -----------------------------------------------------------------------------
+# Firmware check
+#  At start-up the examples read the firmware ID (0x5004) of the device and stop
+#  when it is not a firmware version this branch supports (SUPPORTED_FIRMWARE in
+#  common/parameters.py). Set to False to run on another version at your own risk.
+# -----------------------------------------------------------------------------
+CHECK_FIRMWARE_VERSION = True
 
 # -----------------------------------------------------------------------------
 # Default timeouts

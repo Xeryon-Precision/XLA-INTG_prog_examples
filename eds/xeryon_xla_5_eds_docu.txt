@@ -1,9 +1,9 @@
 
-xeryon_xla_5_eds Documentation
-- 05-23-2025 - 03:29PM -
+p402_s2 Documentation
+- 11-18-2026 - 03:35PM -
 
 
-Xeryon XLA-5 INTG Linear Piezo Actuator
+Xeryon XLA-5 Linear Piezo Motor
 
 - - - - - - - - Object Description - - - - - - - - - -
 -------------------------------------------------------
@@ -37,17 +37,41 @@ Summary of line 0:
 2011	Filter speed input
 2012	Hybrid control switch point
 2013	Homing parameters
-2014	Halt Velocity Window
 2015	Halt Velocity Timeout
+2016	Halt Velocity Window
+2017	Target Tolerance Narrow
+2018	Target Tolerance Wide
 3000	I/O Override Enable
 3001	I/O Override settings
 4000	I/O Configuration
 4001	LED Configuration
+4002	Motor LED hold time
 5000	Status logging verbosity flags
 5001	UART status logging interval
 5002	Debug control flags
 5003	Trace Buffer
 5004	Firmware ID
+5005	System Status Flags
+5006	ADC VIN Voltage
+5007	ADC VPZT Voltage
+5008	ADC VDAC Voltage
+5009	ADC VDR Voltage
+500A	ADC Temperature Input
+5010	IOSTATE Speed
+5011	IOSTATE Pins
+5020	PMUSTATE Pins
+5021	PMUSTATE VDR
+5022	PMUSTATE VPZT
+5023	PMUSTATE VIN
+5030	PWMOUT period
+5031	PWMOUT phase
+5032	PWMOUT dcycle
+5040	Temperature Readings
+5050	Provisioning
+5060	Encoder info
+5070	STM32 UID Word 0
+5071	STM32 UID Word 1
+5072	STM32 UID Word 2
 6040	Controlword 
 6041	Statusword 
 605A	Quick stop option code
@@ -67,6 +91,7 @@ Summary of line 0:
 607A	Target Position
 607C	Home offset
 607D	Software position limit
+607E	Polarity
 607F	Max profile velocity
 6081	Profile velocity
 6083	Profile acceleration
@@ -77,6 +102,7 @@ Summary of line 0:
 60A4	Profile jerk
 60C5	Max acceleration
 60E3	Supported homing methods
+60F2	Positioning option code
 60F4	Following error actual value
 60FC	Position demand internal value
 6502	Supported Drive Modes
@@ -345,12 +371,17 @@ The sub-indices contain the indices, the sub-indices and the
 1600:000 Number of mapped objects
 
 Value      Min         Max         Unit	Type	Access	Mapping
-0x1        0x0        0xFF       	u8	CONST	0
+0x2        0x0        0xFF       	u8	CONST	0
 
 1600:001 Mapping Entry 1
 
 Value      Min         Max         Unit	Type	Access	Mapping
 0x60400010 0x0        0xFFFFFFFF 	u32	CONST	0
+
+1600:002 Mapping Entry 2
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x607A0020 0x0        0xFFFFFFFF 	u32	CONST	0
 
 
 
@@ -364,17 +395,12 @@ The sub-indices contain the indices, the sub-indices and the
 1602:000 Number of mapped objects
 
 Value      Min         Max         Unit	Type	Access	Mapping
-0x2        0x0        0xFF       	u8	CONST	0
+0x1        0x0        0xFF       	u8	CONST	0
 
 1602:001 Mapping Entry 1
 
 Value      Min         Max         Unit	Type	Access	Mapping
-0x60400010 0x0        0xFFFFFFFF 	u32	CONST	0
-
-1602:002 Mapping Entry 2
-
-Value      Min         Max         Unit	Type	Access	Mapping
-0x607A0020 0x0        0xFFFFFFFF 	u32	CONST	0
+0x60810020 0x0        0xFFFFFFFF 	u32	CONST	0
 
 
 
@@ -405,7 +431,7 @@ Value      Min         Max         Unit	Type	Access	Mapping
 1800:003 Inhibit Time
 
 Value      Min         Max         Unit	Type	Access	Mapping
-0x0        0x0        0xFFFF     100 us	u16	RW	0
+0xA        0x0        0xFFFF     100 us	u16	RW	0
 
 1800:004 Compatibility Entry
 
@@ -415,7 +441,7 @@ Value      Min         Max         Unit	Type	Access	Mapping
 1800:005 Event Timer
 
 Value      Min         Max         Unit	Type	Access	Mapping
-0x0        0x0        0xFFFF     ms	u16	RW	0
+0xA        0x0        0xFFFF     ms	u16	RW	0
 
 
 
@@ -446,7 +472,7 @@ Value      Min         Max         Unit	Type	Access	Mapping
 1802:003 Inhibit Time
 
 Value      Min         Max         Unit	Type	Access	Mapping
-0x0        0x0        0xFFFF     100 us	u16	RW	0
+0x14       0x0        0xFFFF     100 us	u16	RW	0
 
 1802:004 Compatibility Entry
 
@@ -456,7 +482,7 @@ Value      Min         Max         Unit	Type	Access	Mapping
 1802:005 Event Timer
 
 Value      Min         Max         Unit	Type	Access	Mapping
-0x0        0x0        0xFFFF     ms	u16	RW	0
+0xA        0x0        0xFFFF     ms	u16	RW	0
 
 
 
@@ -476,12 +502,17 @@ Contains the mapping for the PDOs the device is able to transmit.
 1A00:000 Number of mapped objects
 
 Value      Min         Max         Unit	Type	Access	Mapping
-0x1        0x0        0xFF       	u8	CONST	0
+0x2        0x0        0xFF       	u8	CONST	0
 
 1A00:001 Mapping Entry 1
 
 Value      Min         Max         Unit	Type	Access	Mapping
 0x60410010 0x0        0xFFFFFFFF 	u32	CONST	0
+
+1A00:002 Mapping Entry 2
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x60610008 0x0        0xFFFFFFFF 	u32	CONST	0
 
 
 
@@ -501,14 +532,9 @@ Contains the mapping for the PDOs the device is able to transmit.
 1A02:000 Number of mapped objects
 
 Value      Min         Max         Unit	Type	Access	Mapping
-0x2        0x0        0xFF       	u8	CONST	0
+0x1        0x0        0xFF       	u8	CONST	0
 
 1A02:001 Mapping Entry 1
-
-Value      Min         Max         Unit	Type	Access	Mapping
-0x60410010 0x0        0xFFFFFFFF 	u32	CONST	0
-
-1A02:002 Mapping Entry 2
 
 Value      Min         Max         Unit	Type	Access	Mapping
 0x60640020 0x0        0xFFFFFFFF 	u32	CONST	0
@@ -661,7 +687,15 @@ Value      Min         Max         Unit	Type	Access	Mapping
 
 
 
-Variable - 2014 - Halt Velocity Window:
+Variable - 2015 - Halt Velocity Timeout:
+---------------------------------------------------------------------------
+Time the position needs to be constant before the velocity is considered 0 in halt mode.
+Value      Min         Max         Unit	Type	Access	Mapping
+0x1        0x0        0xFFFF     ms	u16	RW	0
+
+
+
+Variable - 2016 - Halt Velocity Window:
 ---------------------------------------------------------------------------
 Window in which the position needs to remain for halt-mode standstil to be triggered
 Value      Min         Max         Unit	Type	Access	Mapping
@@ -669,11 +703,19 @@ Value      Min         Max         Unit	Type	Access	Mapping
 
 
 
-Variable - 2015 - Halt Velocity Timeout:
+Variable - 2017 - Target Tolerance Narrow:
 ---------------------------------------------------------------------------
-Time the position needs to be constant before the velocity is considered 0 in halt mode.
+Tolerance setting for disabling the motor when the target is reached.
 Value      Min         Max         Unit	Type	Access	Mapping
-0x1        0x0        0xFFFF     ms	u16	RW	0
+0x2        0x0        0xFFFFFFFF 	u32	RW	0
+
+
+
+Variable - 2018 - Target Tolerance Wide:
+---------------------------------------------------------------------------
+Tolerance setting for disabling the motor when the target is reached.
+Value      Min         Max         Unit	Type	Access	Mapping
+0x5        0x0        0xFFFFFFFF 	u32	RW	0
 
 
 
@@ -854,6 +896,14 @@ Value      Min         Max         Unit	Type	Access	Mapping
 
 
 
+Variable - 4002 - Motor LED hold time:
+---------------------------------------------------------------------------
+Minimum time (ms) the motor led is kept active, even if the actual activation of the motor is shorter.
+Value      Min         Max         Unit	Type	Access	Mapping
+0xA        0x0        0xFFFF     ms	u16	RW	0
+
+
+
 Variable - 5000 - Status logging verbosity flags:
 ---------------------------------------------------------------------------
 Bitfield to enable/disable periodic logging of status
@@ -884,7 +934,7 @@ Various debug flags
 
 0: reset motion loop statistics
 1: reset control loop statistics
-
+2: enable debug register updates
 Value      Min         Max         Unit	Type	Access	Mapping
 0x0        0x0        0xFFFFFFFF 	u32	RW	0
 
@@ -896,7 +946,7 @@ Record - 5003 - Trace Buffer:
 5003:000 Highest sub-index supported
 
 Value      Min         Max         Unit	Type	Access	Mapping
-0x5        0x0        0xFF       	u8	CONST	0
+0x6        0x0        0xFF       	u8	CONST	0
 
 5003:001 Address Request
 
@@ -916,12 +966,17 @@ Value      Min         Max         Unit	Type	Access	Mapping
 5003:004 Write pointer
 
 Value      Min         Max         Unit	Type	Access	Mapping
-0x0        0x0        0xFFFFFFFF 	u32	RO	0
+0x0        0x0        0xFFFFFFFF 	u32	RW	0
 
 5003:005 Control Flags
 
 Value      Min         Max         Unit	Type	Access	Mapping
 0x0        0x0        0xFFFFFFFF 	u32	RW	0
+
+5003:006 Features
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFFFFFF 	u32	RO	0
 
 
 
@@ -930,6 +985,281 @@ Variable - 5004 - Firmware ID:
 Unique ID for the firmware build
 Value      Min         Max         Unit	Type	Access	Mapping
                                  	vstr	RO	0
+
+
+
+Variable - 5005 - System Status Flags:
+---------------------------------------------------------------------------
+Various flags to provide insight into the internal status of the system.
+
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFFFFFF 	u32	RO	0
+
+
+
+Variable - 5006 - ADC VIN Voltage:
+---------------------------------------------------------------------------
+VIN voltage as currently measured by the ADC
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0xFF7FFFFF 0x7F7FFFFF V	r32	RO	0
+
+
+
+Variable - 5007 - ADC VPZT Voltage:
+---------------------------------------------------------------------------
+VPZT voltage as currently measured by the ADC
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0xFF7FFFFF 0x7F7FFFFF V	r32	RO	0
+
+
+
+Variable - 5008 - ADC VDAC Voltage:
+---------------------------------------------------------------------------
+VDAC voltage as currently measured by the ADC
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0xFF7FFFFF 0x7F7FFFFF V	r32	RO	0
+
+
+
+Variable - 5009 - ADC VDR Voltage:
+---------------------------------------------------------------------------
+VDR voltage as currently measured by the ADC
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0xFF7FFFFF 0x7F7FFFFF V	r32	RO	0
+
+
+
+Variable - 500A - ADC Temperature Input:
+---------------------------------------------------------------------------
+Temperature input as currently measured by the ADC
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0xFF7FFFFF 0x7F7FFFFF V	r32	RO	0
+
+
+
+Variable - 5010 - IOSTATE Speed:
+---------------------------------------------------------------------------
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0xFF7FFFFF 0x7F7FFFFF 	r32	RO	0
+
+
+
+Variable - 5011 - IOSTATE Pins:
+---------------------------------------------------------------------------
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFFFFFF 	u32	RO	0
+
+
+
+Variable - 5020 - PMUSTATE Pins:
+---------------------------------------------------------------------------
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFFFFFF 	u32	RO	0
+
+
+
+Variable - 5021 - PMUSTATE VDR:
+---------------------------------------------------------------------------
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFFFFFF mV	u32	RO	0
+
+
+
+Variable - 5022 - PMUSTATE VPZT:
+---------------------------------------------------------------------------
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFFFFFF mV	u32	RO	0
+
+
+
+Variable - 5023 - PMUSTATE VIN:
+---------------------------------------------------------------------------
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFFFFFF mV	u32	RO	0
+
+
+
+Variable - 5030 - PWMOUT period:
+---------------------------------------------------------------------------
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0xFF7FFFFF 0x7F7FFFFF 	r32	RO	0
+
+
+
+Variable - 5031 - PWMOUT phase:
+---------------------------------------------------------------------------
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0xFF7FFFFF 0x7F7FFFFF 	r32	RO	0
+
+
+
+Variable - 5032 - PWMOUT dcycle:
+---------------------------------------------------------------------------
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0xFF7FFFFF 0x7F7FFFFF 	r32	RO	0
+
+
+
+Array - 5040 - Temperature Readings:
+---------------------------------------------------------------------------
+Last read value of all temperature sensors in the system.
+in 0.01 degC (centi-degrees)
+
+xla5 / CLUC_v1:
+[0] STM32 internal sensor
+[1] N/A
+[2] N/A
+
+xla10:
+[0] STM32 internal sensor
+[1] Controller board temperature
+[2] Actuator board temperature
+
+
+5040:000 Highest sub-index supported
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x3        0x0        0xFF       	u8	CONST	0
+
+5040:001 STM32 temperature
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x8000     0x7FFF     cDegC	i16	RO	0
+
+5040:002 Controller Temperature
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x8000     0x7FFF     cDegC	i16	RO	0
+
+5040:003 Actuator Temperature
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x8000     0x7FFF     cDegC	i16	RO	0
+
+
+
+Record - 5050 - Provisioning:
+---------------------------------------------------------------------------
+Provisioning helper
+[redacted]
+5050:000 Highest sub-index supported
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x7        0x0        0xFF       	u8	CONST	0
+
+5050:001 Unlock key
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFFFFFF 	u32	WO	0
+
+5050:002 Offset
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFFFFFF 	u32	RW	0
+
+5050:003 Length
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFF       	u8	RW	0
+
+5050:004 Buffer
+
+Value      Min         Max         Unit	Type	Access	Mapping
+ 	ostr	RW	0
+
+5050:005 Command
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFF       	u8	WO	0
+
+5050:006 Result
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFF       	u8	RO	0
+
+5050:007 Validate
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFF     	u16	RO	0
+
+
+
+Record - 5060 - Encoder info:
+---------------------------------------------------------------------------
+
+5060:000 Highest sub-index supported
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x7        0x0        0xFF       	u8	CONST	0
+
+5060:001 Encoder type
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFF       	u8	RO	0
+
+5060:002 Interface type
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFF       	u8	RO	0
+
+5060:003 Scale numerator
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFF     	u16	RO	0
+
+5060:004 Scale denominator
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFF     	u16	RO	0
+
+5060:005 Interpolation numerator
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFF     	u16	RO	0
+
+5060:006 Interpolation denominator
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFF     	u16	RO	0
+
+5060:007 Effective resolution
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFFFFFF 	u32	RO	0
+
+
+
+Variable - 5070 - STM32 UID Word 0:
+---------------------------------------------------------------------------
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFFFFFF 	u32	RO	0
+
+
+
+Variable - 5071 - STM32 UID Word 1:
+---------------------------------------------------------------------------
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFFFFFF 	u32	RO	0
+
+
+
+Variable - 5072 - STM32 UID Word 2:
+---------------------------------------------------------------------------
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFFFFFF 	u32	RO	0
 
 
 Device Profile Segment
@@ -1039,7 +1369,7 @@ Variable - 6061 - Mode of operation display:
 This object provides the actual operation mode. The behavior of the drive-in mode of operation
 0 is not defined and is manufacturer-specific.
 Value      Min         Max         Unit	Type	Access	Mapping
-0x0        0x80       0x7F       	i8	RO	0
+0x0        0x80       0x7F       	i8	RO	1
 
 
 
@@ -1165,6 +1495,21 @@ Value      Min         Max         Unit	Type	Access	Mapping
 
 
 
+Variable - 607E - Polarity:
+---------------------------------------------------------------------------
+This object allows the inversion of the motor movement direction (NOTE 3). If the polarity
+parameter is not set, a right turning rotary motor leads to a move in positive direction, a left
+turning rotary motor leads to a move in negative direction. If the p olarity parameter is set, a
+right turning rotary motor leads to a move in negative direction, a left turning rotary motor leads
+to a move in positive direction. The bit 7 is valid for the position-related modes of operation
+such as PP, IP, CSP. The bit 6 is valid for the velocity-related modes of operation PV, CSV. If
+the bit 0 is set to value 1 b , the inversion is valid for all modes of operation. In this case the value
+of the bit 6 and the bit 7 does not care and shall not be used to set polari ty.
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFF       	u8	RW	0
+
+
+
 Variable - 607F - Max profile velocity:
 ---------------------------------------------------------------------------
 This object indicates the configured maximal allowed velocity in either direction during a profiled
@@ -1182,7 +1527,7 @@ ramp during a profiled motion and shall be valid for both directions of motion. 
 be given in user-defined velocity units. The velocity units can depend on the user -defined
 position units (position units per second).
 Value      Min         Max         Unit	Type	Access	Mapping
-0x30D40    0x0        0xFFFFFFFF 	u32	RW	0
+0x30D40    0x0        0xFFFFFFFF 	u32	RW	1
 
 
 
@@ -1295,6 +1640,15 @@ Value      Min         Max         Unit	Type	Access	Mapping
 
 
 
+Variable - 60F2 - Positioning option code:
+---------------------------------------------------------------------------
+This object indicates the configured positioning behavior as described by the profile positioning mode or the interpolated positioning mode.
+
+Value      Min         Max         Unit	Type	Access	Mapping
+0x0        0x0        0xFFFF     	u16	RW	0
+
+
+
 Variable - 60F4 - Following error actual value:
 ---------------------------------------------------------------------------
 This object provides the actual value of the following error. The value shall be given in user -
@@ -1335,7 +1689,7 @@ The bit values have the following meaning:
     bit value = 0: mode is not supported
     bit value = 1: mode is supported
 Value      Min         Max         Unit	Type	Access	Mapping
-0x80       0x0        0xFFFFFFFF 	u32	RO	0
+0x21       0x0        0xFFFFFFFF 	u32	RO	0
 
 
 
@@ -1350,7 +1704,8 @@ u8		UNSIGNED8
 u16		UNSIGNED16
 u32		UNSIGNED32
 r32		REAL32
-vstr	VISIBLE_STRING
+vstr		VISIBLE_STRING
+ostr		OCTET_STRING
 
 
 

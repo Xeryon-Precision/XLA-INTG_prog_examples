@@ -1,3 +1,13 @@
+> [!NOTE]
+> **Compatibility Notice**  
+> The examples and code in this branch are compatible **only** with the following firmware versions:  
+> `V2.1.0` (firmware ID `8ae748d`)
+>
+> At start-up the examples read the firmware ID (object 0x5004) and stop on any other version.  
+> They also check that `ENC_RES` in `settings.py` matches the encoder resolution of the firmware (object 0x5060).  
+> Use the EDS file in `eds/` of this branch.
+
+
 # Xeryon CANopen Example
 
 This repository provides examples for working with CiA 402-compliant devices from Xeryon over CANopen. The repository includes installation instructions, communication setup, and Python programming examples for motion control.
@@ -93,8 +103,8 @@ CAN_INTERFACE = "slcan"
 # Channel (str): CAN channel (e.g., "COM3", "/dev/ttyACM0", "can0").
 CAN_CHANNEL = "COM3"
 
-# Default bitrate is 125Kbps
-CAN_BITRATE = CANBitrate.BITRATE_125k
+# Default bitrate is 125 kbps
+CAN_BITRATE = CANBitrate.BITRATE_125K
 
 # Filename of the EDS file
 EDS_PATH = "../eds/xeryon_xla_5_eds.eds"
@@ -169,6 +179,7 @@ These are detailed guides on how to configure, home, and perform motion with the
 │   │
 │   ├── configuration.py              # Example script for configuration
 │   ├── homing.py                     # Example script for homing
+│   ├── mode_pp_set_of_set_points.py  # Example script for set of set-points in profile position mode
 │   └── mode_profile_position.py      # Example script for mode profile position
 │
 ├── FAQ.md                            # Frequently asked questions

@@ -20,19 +20,21 @@ from canopen.nmt import NmtError
 
 try:
     from common.parameters import (
-        NodeOperationMode, HomingMethod, NodeState, NMTState, LSS_SCAN_DELAY, LSS_RESET_DELAY, LSS_UNCONFIGURED_NODE_ID
+        NodeOperationMode, HomingMethod, NodeState, NMTState, LSS_SCAN_DELAY, LSS_RESET_DELAY, LSS_UNCONFIGURED_NODE_ID,
+        SUPPORTED_FIRMWARE, EncoderRes
     )
     from settings import (
         EDS_PATH, CAN_INTERFACE, CAN_CHANNEL, CAN_BITRATE, DEFAULT_TIMEOUT,
-        DEFAULT_BOOTUP_TIMEOUT, DEFAULT_SDO_TIMEOUT
+        DEFAULT_BOOTUP_TIMEOUT, DEFAULT_SDO_TIMEOUT, DEFAULT_HOMING_TIMEOUT, CHECK_FIRMWARE_VERSION, ENC_RES
     )
 except ImportError:
     from examples.common.parameters import (
-        NodeOperationMode, HomingMethod, NodeState, NMTState, LSS_SCAN_DELAY, LSS_RESET_DELAY, LSS_UNCONFIGURED_NODE_ID
+        NodeOperationMode, HomingMethod, NodeState, NMTState, LSS_SCAN_DELAY, LSS_RESET_DELAY, LSS_UNCONFIGURED_NODE_ID,
+        SUPPORTED_FIRMWARE, EncoderRes
     )
     from examples.settings import (
         EDS_PATH, CAN_INTERFACE, CAN_CHANNEL, CAN_BITRATE, DEFAULT_TIMEOUT,
-        DEFAULT_BOOTUP_TIMEOUT, DEFAULT_SDO_TIMEOUT
+        DEFAULT_BOOTUP_TIMEOUT, DEFAULT_SDO_TIMEOUT, DEFAULT_HOMING_TIMEOUT, CHECK_FIRMWARE_VERSION, ENC_RES
     )
 
 # -----------------------------------------------------------------------------
@@ -100,6 +102,11 @@ def configure_node(node: BaseNode402) -> None:
     node.sdo.RESPONSE_TIMEOUT = DEFAULT_SDO_TIMEOUT
 
     log.info(f"Node {node.id}: Booted with state {node.nmt.state}")
+
+    if CHECK_FIRMWARE_VERSION:
+        check_firmware_version(node)
+        check_encoder_resolution(node)
+
     node.load_configuration()
 
     log.info(f"Node {node.id}: Configuration loaded, setting up CiA 402 state machine")
@@ -121,12 +128,92 @@ def configure_node(node: BaseNode402) -> None:
                 log.info(f"  - {var.name} ({var.index:#04x})")
 
     for i, rpdo in node.rpdo.items():
-        log.info(f"TPDO{i} ({rpdo.cob_id:#04x})")
+        log.info(f"RPDO{i} ({rpdo.cob_id:#04x})")
         for var in rpdo.map:
             if var.subindex:
                 log.info(f"  - {var.name} ({var.index:#04x}[{var.subindex}])")
             else:
                 log.info(f"  - {var.name} ({var.index:#04x})")
+
+
+def get_firmware_id(node: BaseNode402) -> str:
+    """
+    Reads the firmware ID (0x5004) of the device. This is the short git hash of the firmware build.
+
+    Args:
+        node (BaseNode402): The CANopen device node.
+
+    Returns:
+        str: The firmware ID, e.g. "8ae748d".
+    """
+    return str(node.sdo["Firmware ID"].raw).strip("\x00").strip()
+
+
+def check_firmware_version(node: BaseNode402, supported: dict = SUPPORTED_FIRMWARE) -> str:
+    """
+    Checks that the firmware on the device is a version these examples were written for.
+
+    The object dictionary and the PDO mapping differ between firmware versions, so examples written
+    for one version can fail on another. Each branch of this repository lists its supported
+    firmware IDs in SUPPORTED_FIRMWARE (common/parameters.py).
+
+    Args:
+        node (BaseNode402): The CANopen device node.
+        supported (dict): Supported firmware IDs (short git hash) mapped to their version name.
+
+    Raises:
+        RuntimeError: If the firmware ID is not in the supported list.
+
+    Returns:
+        str: The firmware ID read from the device.
+    """
+    firmware_id = get_firmware_id(node)
+
+    for git_hash, version in supported.items():
+        if firmware_id.startswith(git_hash):
+            log.info(f"Node {node.id}: Firmware {version} ({firmware_id}) is supported")
+            return firmware_id
+
+    supported_list = ", ".join(f"{version} ({git_hash})" for git_hash, version in supported.items())
+    raise RuntimeError(
+        f"Node {node.id}: Firmware ID '{firmware_id}' is not supported by these examples.\n"
+        f"• Supported firmware: {supported_list}.\n"
+        f"• Use the branch of this repository that matches the firmware on the device.\n"
+        f"• To run anyway, set CHECK_FIRMWARE_VERSION = False in settings.py."
+    )
+
+
+def check_encoder_resolution(node: BaseNode402, enc_res: EncoderRes = ENC_RES) -> None:
+    """
+    Checks that ENC_RES in settings.py matches the encoder resolution of the firmware on the device.
+
+    Each firmware image supports one encoder resolution and reports it in 0x5060 sub 7
+    (Effective resolution, pm per count). A wrong ENC_RES scales every position and speed
+    in the examples.
+
+    Args:
+        node (BaseNode402): The CANopen device node.
+        enc_res (EncoderRes): The encoder resolution the examples use (ENC_RES in settings.py).
+
+    Raises:
+        RuntimeError: If ENC_RES does not match the resolution of the device.
+
+    Returns:
+        None
+    """
+    device_nm = node.sdo["Encoder info"]["Effective resolution"].raw / 1000.0
+    settings_nm = 1e6 / enc_res.value
+
+    if abs(device_nm - settings_nm) <= 0.001 * device_nm:
+        log.info(f"Node {node.id}: Encoder resolution {device_nm:.3f} nm per count matches {enc_res.name}")
+        return
+
+    match = min(EncoderRes, key=lambda res: abs(1e6 / res.value - device_nm))
+    raise RuntimeError(
+        f"Node {node.id}: ENC_RES in settings.py is {enc_res.name} ({settings_nm:.3f} nm per count), "
+        f"but the firmware on the device uses {device_nm:.3f} nm per count.\n"
+        f"• Set ENC_RES = EncoderRes.{match.name} in settings.py."
+    )
 
 
 def reset_node(node: BaseNode402) -> None:
@@ -182,7 +269,7 @@ def set_node_operation_mode(node: BaseNode402, mode: NodeOperationMode, timeout:
 
     Args:
         node (BaseNode402): The CANopen device node.
-        mode (NodeOperationMode): Desired control mode from config.ControlMode.
+        mode (NodeOperationMode): Desired operation mode from common.parameters.NodeOperationMode.
         timeout (float): Max time to wait for mode confirmation (in seconds).
 
     Raises:
@@ -246,17 +333,19 @@ def wait_for_statusword_flags(
         f"{'set' if expected_flag_state else 'cleared'} in statusword."
     )
 
-
 # -----------------------------------------------------------------------------
-# PDOs
-# Control Word (0x6040)
-# Status Word (0x6041)
-# Target Position (0x607A)
-# Position Actual Value (0x6064)
+# PDOs (default mapping of firmware V2.1.0)
+# RPDO1: Controlword (0x6040) + Target Position (0x607A)
+# RPDO3: Profile velocity (0x6081)
+# TPDO1: Statusword (0x6041) + Mode of operation display (0x6061)
+# TPDO3: Position Actual Value (0x6064)
 # -----------------------------------------------------------------------------
 def set_controlword(node: BaseNode402, controlword: int = None) -> None:
     """
     Writes a new controlword to the device and transmits the RPDO.
+
+    RPDO1 also carries the target position, so the last target position set with
+    set_target_position() is sent again with the controlword.
 
     Args:
         node (BaseNode402): The CANopen device node.
@@ -267,8 +356,8 @@ def set_controlword(node: BaseNode402, controlword: int = None) -> None:
         None
     """
     if controlword is not None:
-        node.rpdo[3]["Controlword"].raw = controlword
-        node.rpdo[3].transmit()
+        node.rpdo[1]["Controlword"].raw = controlword
+        node.rpdo[1].transmit()
 
 
 def get_controlword(node: BaseNode402) -> int:
@@ -281,7 +370,7 @@ def get_controlword(node: BaseNode402) -> int:
     Returns:
         int: The raw control word value (0x6040).
     """
-    return node.rpdo[3]["Controlword"].raw
+    return node.rpdo[1]["Controlword"].raw
 
 
 def get_statusword(node: BaseNode402) -> int:
@@ -294,7 +383,7 @@ def get_statusword(node: BaseNode402) -> int:
     Returns:
         int: The raw status word value (0x6041).
     """
-    return node.tpdo[3]["Statusword"].raw
+    return node.tpdo[1]["Statusword"].raw
 
 
 def get_actual_position(node: BaseNode402) -> int:
@@ -310,26 +399,35 @@ def get_actual_position(node: BaseNode402) -> int:
     return node.tpdo[3]["Position Actual Value"].raw
 
 
-def set_target_position(node: BaseNode402, target_position: int = None) -> None:
+def set_target_position(node: BaseNode402, target_position: int = None, profile_velocity: int = None) -> None:
     """
-    Writes a new target position to the device and transmits the RPDO.
+    Writes a new target position and/or profile velocity to the device and transmits the RPDOs.
+
+    The profile velocity (RPDO3) is sent first, then the target position together with the
+    current controlword (RPDO1). The move only starts when bit 4 of the controlword is set.
 
     Args:
         node (BaseNode402): The CANopen device node.
-        target_position (int, optional): The target position value to send.
-            If None, no action is taken.
+        target_position (int, optional): The target position value to send (inc).
+            If None, the target position is not sent.
+        profile_velocity (int, optional): The profile velocity value to send (inc/s).
+            If None, the profile velocity is not sent.
 
     Returns:
         None
     """
-    if target_position is not None:
-        node.rpdo[3]["Target Position"].raw = target_position
+    if profile_velocity is not None:
+        node.rpdo[3]["Profile velocity"].raw = profile_velocity
         node.rpdo[3].transmit()
+
+    if target_position is not None:
+        node.rpdo[1]["Target Position"].raw = target_position
+        node.rpdo[1].transmit()
 
 
 def get_target_position(node: BaseNode402) -> int:
     """
-    Reads the last‐set target position from the last transmitted RPDO.
+    Reads the last-set target position from the last transmitted RPDO.
 
     Args:
         node (BaseNode402): The CANopen device node.
@@ -337,7 +435,7 @@ def get_target_position(node: BaseNode402) -> int:
     Returns:
         int: The raw target position value (0x607A).
     """
-    return node.rpdo[3]["Target Position"].raw
+    return node.rpdo[1]["Target Position"].raw
 
 
 # -----------------------------------------------------------------------------
@@ -394,7 +492,7 @@ def homing(node: BaseNode402, direction_positive: bool = True, offset: Optional[
 
     try:
         log.info(f"Node {node.id}: Waiting for Homing attained")
-        wait_for_statusword_flags(node, BIT(12))
+        wait_for_statusword_flags(node, BIT(12), timeout=DEFAULT_HOMING_TIMEOUT)
     except Exception as e:
         log.error(f"Node {node.id}: Homing failed \n {e}")
 

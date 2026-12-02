@@ -65,8 +65,8 @@ set_node_state(node, NodeState.SWITCH_ON)
 ### 2. Configure Mode and Position Settings
 
 ```python
-# Set mode to Profile Position Mode (Trajectory)
-set_node_operation_mode(node, NodeOperationMode.TRAJECTORY)
+# Set mode to Profile Position Mode
+set_node_operation_mode(node, NodeOperationMode.PROFILE_POSITION)
 
 # Set the position window parameters
 node.sdo["Position window"].raw = 10       # Position window (0x6067)
@@ -83,15 +83,15 @@ set_node_state(node, NodeState.OPERATION_ENABLED)
 
 ```python
 for target_pos in positions:
-    send_position_command(node, target_pos)
+    send_position_command(node, target_pos, velocity)
 ```
 
 The `send_position_command()` function does the following:
 
-* Writes target to Target Position (0x607A)
+* Writes the velocity to Profile velocity (0x6081) and the target to Target Position (0x607A)
 * Sets the new set-point bit (bit 4) in Controlword (0x6040)
 * Waits for acknowledgement bit (bit 12) via Statusword (0x6041)
-* Clears the new set-point bit (bit 4) in Cotrolword (0x6040)
+* Clears the new set-point bit (bit 4) in Controlword (0x6040)
 * Waits for Target reached bit (bit 10) via Statusword (0x6041)
 
 ### 5. Safely Disable the Drive
@@ -105,6 +105,22 @@ This powers off the drive while maintaining communication.
 
 ---
 
+## PDO mapping
+
+The helper functions in `common/utils.py` use the default PDO mapping of firmware V2.1.0:
+
+| PDO   | Objects                                                  |
+| ----- | -------------------------------------------------------- |
+| RPDO1 | Controlword (0x6040) + Target Position (0x607A)          |
+| RPDO3 | Profile velocity (0x6081)                                |
+| TPDO1 | Statusword (0x6041) + Mode of operation display (0x6061) |
+| TPDO3 | Position Actual Value (0x6064)                           |
+
+`set_target_position()` sends the profile velocity (RPDO3) first and then the target position together with the
+current controlword (RPDO1). The move starts when bit 4 of the controlword is set.
+
+---
+
 ## Executing a single motion cycle
 
 ### 1. Prepare the controlword
@@ -115,7 +131,7 @@ set_controlword(node, controlword=cw)
 
 ### 2. Set the target position
 ```python
-set_target_position(node, target_position=target_pos)
+set_target_position(node, target_position=target_pos, profile_velocity=velocity)
 ```
 
 ### 3. Start a motion by setting bit 4 in the controlword

@@ -10,7 +10,7 @@ This includes:
 * Configuring I/O and LED mappings
 * Setting control mode
 * Setting frequency bounds
-* Setting trajectory parameters
+* Setting profile position parameters
 * Setting homing parameters
 * Saving changes to flash
 
@@ -29,7 +29,7 @@ network.add_node(node)
 ```python
 node.sdo["Restore Default Parameters"][1].raw = RESTORE_ALL_DEFAULT_PARAMETERS
 node.sdo["Status logging verbosity flags"].raw = DEFAULT_STATUS_LOGGING
-node.sdo["Mode of operation"].raw = ControlMode.TRAJECTORY
+node.sdo["Mode of operation"].raw = NodeOperationMode.PROFILE_POSITION
 ```
 
 ### 3. Configure Digital and Analog I/O
@@ -66,8 +66,8 @@ node.sdo["Home offset"].raw = 0                 # Homing offset in inc
 node.sdo["Homing parameters"][1].raw = 250      # Step size
 node.sdo["Homing parameters"][2].raw = 2        # Tolerance
 node.sdo["Homing parameters"][3].raw = 100      # Time (ms)
-node.sdo["Homing speeds"][2].raw = 50           # Homing speed
-node.sdo["Homing acceleration"].raw = 10000
+node.sdo["Homing speeds"][2].raw = int(5 * INC_PER_MM)      # Homing speed (inc/s), 5 mm/s
+node.sdo["Homing acceleration"].raw = int(10 * INC_PER_MM)  # Homing acceleration (inc/s²), 10 mm/s²
 ```
 
 ### 7. Save to Flash

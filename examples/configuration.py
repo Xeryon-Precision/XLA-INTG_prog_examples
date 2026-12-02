@@ -134,7 +134,7 @@ def configure_frequency(node: BaseNode402):
 
 def configure_motion_parameters(node: BaseNode402) -> None:
     """
-    Configures motor phase, duty cycle, and trajectory profile parameters.
+    Configures motor phase, duty cycle, and profile position mode parameters.
 
     Args:
         node (BaseNode402): The CANopen device node to configure.
@@ -150,7 +150,7 @@ def configure_motion_parameters(node: BaseNode402) -> None:
     node.sdo["Motor phase bounds"][3].raw = 90  # Maximum
 
     # Duty cycle
-    node.sdo["Motor duty cycle bounds"][1].raw = 20  # Minumum
+    node.sdo["Motor duty cycle bounds"][1].raw = 20  # Minimum
     node.sdo["Motor duty cycle bounds"][2].raw = 50  # Nominal
     node.sdo["Motor duty cycle bounds"][3].raw = 50  # Maximum
 
@@ -194,8 +194,8 @@ def configure_homing_parameters(node: BaseNode402) -> None:
     node.sdo["Homing parameters"][3].raw = 100  # Standstill time (ms)
 
     # Homing speed
-    node.sdo["Homing speeds"][2].raw = 50  # Homing Speed during search for zero
-    node.sdo["Homing acceleration"].raw = 10_000  # Homing acceleration
+    node.sdo["Homing speeds"][2].raw = int(5 * INC_PER_MM)      # Speed during search for zero (inc/s) | 5 mm/s
+    node.sdo["Homing acceleration"].raw = int(10 * INC_PER_MM)  # Homing acceleration (inc/s²)        | 10 mm/s²
 
 
 def save_configuration(node: BaseNode402) -> None:

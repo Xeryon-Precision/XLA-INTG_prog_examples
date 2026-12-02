@@ -63,7 +63,7 @@ def main() -> None:
         # Increase the timeout (in seconds) if necessary
         node.nmt.wait_for_bootup(timeout=2.0) 
 
-        log.info(f"Node {node.id}: Communication is succesfull")
+        log.info(f"Node {node.id}: Communication is successful")
 
     except KeyboardInterrupt:
         log.info("Keyboard interrupt detected, stopping program..")
@@ -74,7 +74,7 @@ def main() -> None:
         pass
 
     except Exception as e:
-        log.error(f"Error occured: {e}")
+        log.error(f"Error occurred: {e}")
         raise e
     
     finally:

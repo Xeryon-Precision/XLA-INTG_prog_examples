@@ -29,7 +29,7 @@ network.add_node(node)
 ```python
 node.sdo["Restore Default Parameters"][1].raw = RESTORE_ALL_DEFAULT_PARAMETERS
 node.sdo["Status logging verbosity flags"].raw = DEFAULT_STATUS_LOGGING
-node.sdo["Mode of operation"].raw = ControlMode.PROFILE_POSITION
+node.sdo["Mode of operation"].raw = NodeOperationMode.PROFILE_POSITION
 ```
 
 ### 3. Configure Digital and Analog I/O

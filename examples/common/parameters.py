@@ -11,15 +11,30 @@ from canopen.profiles.p402 import OperationMode
 
 
 # -----------------------------------------------------------------------------
-# Encoder resolution
+# Supported firmware
+#  Firmware ID (0x5004, short git hash) -> firmware version
 # -----------------------------------------------------------------------------
+SUPPORTED_FIRMWARE = {
+    "bc18a32": "Beta",
+    "464399b": "Beta",
+}
+
+# -----------------------------------------------------------------------------
+# Encoder resolution
+#  AEDR-9920 encoder on a 225 LPI scale: one scale period is 25.4 mm / 225 = 112.889 µm
+#  and gives 4 counts per interpolation step:
+#  nm per count = 112888.9 / (4 x interpolation factor)
+# -----------------------------------------------------------------------------
+SCALE_PERIOD_NM = 25.4e6 / 225
+
+
 @unique
 class EncoderRes(Enum):
     # Effective increments per millimetre (inc/mm)
-    ENC_RES_10MU    = (1_000_000.0 / 9407.4)  # XLA-5-X-1MU-INTG      (10  µm resolution)
-    ENC_RES_1MU     = (1_000_000.0 / 1007.9)  # XLA-5-X-1MU-INTG      (1   µm resolution)
-    ENC_RES_250NAN  = (1_000_000.0 / 249.8)   # XLA-5-X-1MU-INTG      (250 nm resolution)
-    ENC_RES_100NAN  = (1_000_000.0 / 100.8)   # XLA-5-X-100NAN-INTG   (100 nm resolution)
+    ENC_RES_10MU    = 4 * 3 * 1e6 / SCALE_PERIOD_NM    # XLA-5-X-1MU-INTG      (10  µm resolution, 9407.407 nm per count)
+    ENC_RES_1MU     = 4 * 28 * 1e6 / SCALE_PERIOD_NM   # XLA-5-X-1MU-INTG      (1   µm resolution, 1007.937 nm per count)
+    ENC_RES_250NAN  = 4 * 113 * 1e6 / SCALE_PERIOD_NM  # XLA-5-X-1MU-INTG      (250 nm resolution,  249.754 nm per count)
+    ENC_RES_100NAN  = 4 * 282 * 1e6 / SCALE_PERIOD_NM  # XLA-5-X-100NAN-INTG   (100 nm resolution,  100.079 nm per count)
 
 
 # -----------------------------------------------------------------------------

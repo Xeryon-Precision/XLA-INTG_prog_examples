@@ -150,7 +150,7 @@ def configure_motion_parameters(node: BaseNode402) -> None:
     node.sdo["Motor phase bounds"][3].raw = 90  # Maximum
 
     # Duty cycle
-    node.sdo["Motor duty cycle bounds"][1].raw = 20  # Minumum
+    node.sdo["Motor duty cycle bounds"][1].raw = 20  # Minimum
     node.sdo["Motor duty cycle bounds"][2].raw = 50  # Nominal
     node.sdo["Motor duty cycle bounds"][3].raw = 50  # Maximum
 

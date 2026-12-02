@@ -176,5 +176,5 @@ cython_debug/
 # Pycharm
 .idea
 
-# Build files
+# Example output
 position_log.csv

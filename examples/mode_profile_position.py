@@ -119,11 +119,11 @@ def send_position_command(node: BaseNode402, target_pos: int, profile_velocity: 
     set_target_position(node, target_position=int(target_pos), profile_velocity=int(profile_velocity))
 
     # Set bit 4 to signal new set-point
-    log.info(f"Node {node.id}: Setting new set-point to to initiate motion")
+    log.info(f"Node {node.id}: Setting new set-point to initiate motion")
     set_controlword(node, controlword=cw | BIT(4))
 
     # Wait for Acknowledge bit 12 to be set in Statusword
-    log.info(f"Node {node.id}: Waiting for acknowledged to be set")
+    log.info(f"Node {node.id}: Waiting for acknowledge to be set")
     wait_for_statusword_flags(node, BIT(12))
 
     # Clear bit 4 after acknowledgment
@@ -135,7 +135,7 @@ def send_position_command(node: BaseNode402, target_pos: int, profile_velocity: 
 
     # Read the actual position after target is reached
     current_pos = get_actual_position(node)
-    log.info(f"Node {node.id}: Reached position {current_pos} ({target_pos / INC_PER_MM:.3f} mm)")
+    log.info(f"Node {node.id}: Reached position {current_pos} ({current_pos / INC_PER_MM:.3f} mm)")
 
 
 def main() -> None:

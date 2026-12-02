@@ -20,19 +20,21 @@ from canopen.nmt import NmtError
 
 try:
     from common.parameters import (
-        NodeOperationMode, HomingMethod, NodeState, NMTState, LSS_SCAN_DELAY, LSS_RESET_DELAY, LSS_UNCONFIGURED_NODE_ID
+        NodeOperationMode, HomingMethod, NodeState, NMTState, LSS_SCAN_DELAY, LSS_RESET_DELAY, LSS_UNCONFIGURED_NODE_ID,
+        SUPPORTED_FIRMWARE
     )
     from settings import (
         EDS_PATH, CAN_INTERFACE, CAN_CHANNEL, CAN_BITRATE, DEFAULT_TIMEOUT,
-        DEFAULT_BOOTUP_TIMEOUT, DEFAULT_SDO_TIMEOUT
+        DEFAULT_BOOTUP_TIMEOUT, DEFAULT_SDO_TIMEOUT, CHECK_FIRMWARE_VERSION
     )
 except ImportError:
     from examples.common.parameters import (
-        NodeOperationMode, HomingMethod, NodeState, NMTState, LSS_SCAN_DELAY, LSS_RESET_DELAY, LSS_UNCONFIGURED_NODE_ID
+        NodeOperationMode, HomingMethod, NodeState, NMTState, LSS_SCAN_DELAY, LSS_RESET_DELAY, LSS_UNCONFIGURED_NODE_ID,
+        SUPPORTED_FIRMWARE
     )
     from examples.settings import (
         EDS_PATH, CAN_INTERFACE, CAN_CHANNEL, CAN_BITRATE, DEFAULT_TIMEOUT,
-        DEFAULT_BOOTUP_TIMEOUT, DEFAULT_SDO_TIMEOUT
+        DEFAULT_BOOTUP_TIMEOUT, DEFAULT_SDO_TIMEOUT, CHECK_FIRMWARE_VERSION
     )
 
 # -----------------------------------------------------------------------------
@@ -100,6 +102,10 @@ def configure_node(node: BaseNode402) -> None:
     node.sdo.RESPONSE_TIMEOUT = DEFAULT_SDO_TIMEOUT
 
     log.info(f"Node {node.id}: Booted with state {node.nmt.state}")
+
+    if CHECK_FIRMWARE_VERSION:
+        check_firmware_version(node)
+
     node.load_configuration()
 
     log.info(f"Node {node.id}: Configuration loaded, setting up CiA 402 state machine")
@@ -121,12 +127,59 @@ def configure_node(node: BaseNode402) -> None:
                 log.info(f"  - {var.name} ({var.index:#04x})")
 
     for i, rpdo in node.rpdo.items():
-        log.info(f"TPDO{i} ({rpdo.cob_id:#04x})")
+        log.info(f"RPDO{i} ({rpdo.cob_id:#04x})")
         for var in rpdo.map:
             if var.subindex:
                 log.info(f"  - {var.name} ({var.index:#04x}[{var.subindex}])")
             else:
                 log.info(f"  - {var.name} ({var.index:#04x})")
+
+
+def get_firmware_id(node: BaseNode402) -> str:
+    """
+    Reads the firmware ID (0x5004) of the device. This is the short git hash of the firmware build.
+
+    Args:
+        node (BaseNode402): The CANopen device node.
+
+    Returns:
+        str: The firmware ID, e.g. "8ae748d".
+    """
+    return str(node.sdo["Firmware ID"].raw).strip("\x00").strip()
+
+
+def check_firmware_version(node: BaseNode402, supported: dict = SUPPORTED_FIRMWARE) -> str:
+    """
+    Checks that the firmware on the device is a version these examples were written for.
+
+    The object dictionary and the PDO mapping differ between firmware versions, so examples written
+    for one version can fail on another. Each branch of this repository lists its supported
+    firmware IDs in SUPPORTED_FIRMWARE (common/parameters.py).
+
+    Args:
+        node (BaseNode402): The CANopen device node.
+        supported (dict): Supported firmware IDs (short git hash) mapped to their version name.
+
+    Raises:
+        RuntimeError: If the firmware ID is not in the supported list.
+
+    Returns:
+        str: The firmware ID read from the device.
+    """
+    firmware_id = get_firmware_id(node)
+
+    for git_hash, version in supported.items():
+        if firmware_id.startswith(git_hash):
+            log.info(f"Node {node.id}: Firmware {version} ({firmware_id}) is supported")
+            return firmware_id
+
+    supported_list = ", ".join(f"{version} ({git_hash})" for git_hash, version in supported.items())
+    raise RuntimeError(
+        f"Node {node.id}: Firmware ID '{firmware_id}' is not supported by these examples.\n"
+        f"• Supported firmware: {supported_list}.\n"
+        f"• Use the branch of this repository that matches the firmware on the device.\n"
+        f"• To run anyway, set CHECK_FIRMWARE_VERSION = False in settings.py."
+    )
 
 
 def reset_node(node: BaseNode402) -> None:
@@ -182,7 +235,7 @@ def set_node_operation_mode(node: BaseNode402, mode: NodeOperationMode, timeout:
 
     Args:
         node (BaseNode402): The CANopen device node.
-        mode (NodeOperationMode): Desired control mode from config.ControlMode.
+        mode (NodeOperationMode): Desired operation mode from common.parameters.NodeOperationMode.
         timeout (float): Max time to wait for mode confirmation (in seconds).
 
     Raises:
@@ -247,12 +300,11 @@ def wait_for_statusword_flags(
     )
 
 # -----------------------------------------------------------------------------
-# PDOs
-# Control Word (0x6040)
-# Status Word (0x6041)
-# Target Position (0x607A)
-# Position Actual Value (0x6064)
-# Profile velocity (0x607F)
+# PDOs (default mapping of the beta firmware)
+# RPDO1: Controlword (0x6040)
+# RPDO3: Target Position (0x607A) + Profile velocity (0x6081)
+# TPDO1: Statusword (0x6041)
+# TPDO3: Position Actual Value (0x6064)
 # -----------------------------------------------------------------------------
 def set_controlword(node: BaseNode402, controlword: int = None) -> None:
     """
@@ -334,7 +386,7 @@ def set_target_position(node: BaseNode402, target_position: int = None, profile_
 
 def get_target_position(node: BaseNode402) -> int:
     """
-    Reads the last‐set target position from the last transmitted RPDO.
+    Reads the last-set target position from the last transmitted RPDO.
 
     Args:
         node (BaseNode402): The CANopen device node.
